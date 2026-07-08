@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ifc2glb</title>
+    <style>
+      :root {
+        --h: 48px; --footer-h: 50px; --w-config: 300px; --w-info: 360px;
+        --bg: #16161a; --panel: #1e1e24; --header: #1b1b20; --border: #2d2d36;
+        --text: #d9d9e0; --muted: #8a8a96; --accent: #34d3b0; --accent-ink: #042b22; --warn: #f5c518;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body { font: 14px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+      header { height: var(--h); display: flex; align-items: center; gap: 10px; padding: 0 10px; background: var(--header); border-bottom: 1px solid var(--border); }
+      .brand { font-size: 15px; font-weight: 700; }
+      .brand b { color: var(--accent); }
+      #status { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+      #status.busy { color: var(--warn); font-weight: 600; }
+      .icon-btn { background: transparent; border: 0; color: var(--text); cursor: pointer; padding: 6px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; font: inherit; }
+      .icon-btn:hover { background: var(--border); }
+      .layout { display: flex; height: calc(100% - var(--h) - var(--footer-h)); overflow: hidden; }
+      footer { height: var(--footer-h); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; background: var(--header); border-top: 1px solid var(--border); }
+      .stage { flex: 1; position: relative; min-width: 0; background: var(--bg); }
+      model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--bg); }
+      .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: var(--muted); pointer-events: none; }
+      .panel { display: flex; flex-direction: column; background: var(--panel); flex-shrink: 0; }
+      .panel-left { width: var(--w-config); border-right: 1px solid var(--border); }
+      .panel-right { width: var(--w-info); border-left: 1px solid var(--border); }
+      .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px; }
+      .panel-body { flex: 1; overflow: auto; }
+      section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+      section h2 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+      .field { display: block; margin: 12px 0 4px; }
+      .field-label { display: block; font-size: 13px; margin-bottom: 6px; }
+      .field input[type='file'] { width: 100%; color: var(--muted); font: inherit; }
+      .field select { width: 100%; background: #2a2a32; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font: inherit; }
+      .hint { display: block; color: var(--muted); font-size: 11px; line-height: 1.45; margin-top: 4px; }
+      .hint code { background: #2a2a32; border-radius: 4px; padding: 0 4px; }
+      .check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+      .check input { margin: 3px 0 0; accent-color: var(--accent); flex-shrink: 0; }
+      .check b { font-weight: 600; font-size: 13px; }
+      .check small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+      .btn { font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+      .btn-primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+      .btn-ghost { background: #2a2a32; color: var(--text); border: 1px solid var(--border); }
+      .btn:disabled { opacity: 0.45; cursor: default; }
+      #files:empty::before { content: 'Convert an IFC file to see its output files here.'; color: var(--muted); display: block; padding: 14px 16px; }
+      .file-row { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+      .file-row .meta { flex: 1; min-width: 0; }
+      .file-row .name { font-size: 13px; word-break: break-all; }
+      .file-row .name.active { color: var(--accent); }
+      .file-row .size { color: var(--muted); font-size: 11px; }
+      .file-row .btn { padding: 4px 9px; font-size: 12px; }
+    </style>
+    <script type="module" crossorigin src="/ifc2glb/assets/index-7ZUMZJ6H.js"></script>
+  </head>
+  <body>
+    <header>
+      <span class="brand">ifc2<b>glb</b></span>
+      <span id="status">loading wasm…</span>
+    </header>
+
+    <div class="layout">
+      <aside class="panel panel-left">
+        <div class="panel-head"><span>Settings</span></div>
+        <div class="panel-body">
+          <section>
+            <h2>Input</h2>
+            <label class="field">
+              <span class="field-label">IFC file</span>
+              <input id="file" type="file" accept=".ifc,.IFC" />
+              <span class="hint">Converted entirely in your browser (in a Worker) — nothing is uploaded.</span>
+            </label>
+            <button id="go" class="btn btn-primary" style="width: 100%; margin-top: 10px" disabled>Convert</button>
+            <div id="progress" style="display:none; margin-top:10px; height:6px; border-radius:3px; background:#2a2a32; overflow:hidden">
+              <div id="progressBar" style="height:100%; width:0%; background:var(--accent); transition:width .1s linear"></div>
+            </div>
+          </section>
+
+          <section>
+            <h2>Output</h2>
+            <label class="field">
+              <span class="field-label">Mode</span>
+              <select id="mode">
+                <option value="merged" selected>merged — one mesh per colour (web3d extras)</option>
+                <option value="standard">standard — one mesh per element (nested tree)</option>
+                <option value="instanced">instanced — shared meshes, node per occurrence</option>
+                <option value="gpu-instanced">gpu-instanced — EXT_mesh_gpu_instancing</option>
+              </select>
+              <span class="hint">merged bakes geometry per colour (smallest; per-element identity in scene <code>extras</code>). standard is the per-element node tree. instanced / gpu-instanced share repeated shapes (single file; ignores split).</span>
+            </label>
+            <label class="field">
+              <span class="field-label">Split into files by</span>
+              <select id="split">
+                <option value="none" selected>none — single file</option>
+                <option value="site">IfcSite</option>
+                <option value="building">IfcBuilding</option>
+                <option value="storey">IfcBuildingStorey</option>
+              </select>
+              <span class="hint">One GLB per spatial node at the chosen tier. Elements above the tier go to a model-level remainder file.</span>
+            </label>
+            <label class="field">
+              <span class="field-label">Spaces (IfcSpace)</span>
+              <select id="spaces">
+                <option value="skip" selected>skip — room volumes hidden</option>
+                <option value="include">include — with the model</option>
+                <option value="separate">separate — own *_spaces.glb</option>
+              </select>
+              <span class="hint">Room volumes overlap real geometry; skipped by default. "separate" keeps them in their own file(s).</span>
+            </label>
+            <label class="field">
+              <span class="field-label">Openings (IfcOpeningElement)</span>
+              <select id="openings">
+                <option value="skip" selected>skip — void boxes hidden</option>
+                <option value="include">include — fills the holes</option>
+                <option value="separate">separate — own *_openings.glb</option>
+              </select>
+              <span class="hint">Openings are the void boxes already cut into walls; skipped by default. "include" draws them (they plug their holes); "separate" writes them alone (e.g. to debug where openings are).</span>
+            </label>
+          </section>
+
+          <section>
+            <h2>Tessellation</h2>
+            <label class="field">
+              <span class="field-label">Quality</span>
+              <select id="quality">
+                <option value="lowest">lowest — ¼ density</option>
+                <option value="low">low — ½ density</option>
+                <option value="medium" selected>medium — engine default</option>
+                <option value="high">high — 2× density</option>
+                <option value="highest">highest — 4× density</option>
+              </select>
+              <span class="hint">Detail on curved geometry. Higher = more triangles.</span>
+            </label>
+          </section>
+
+          <section>
+            <h2>Options</h2>
+            <label class="check">
+              <input id="recenter" type="checkbox" checked />
+              <span><b>Recenter on bbox</b><small>Shift the model onto its bounding-box centre so far-from-origin building coordinates stay f32-precise.</small></span>
+            </label>
+          </section>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <model-viewer id="viewer" camera-controls shadow-intensity="0.6" exposure="1.1" environment-image="neutral"></model-viewer>
+        <div id="empty" class="empty">Pick an IFC file, click <b>Convert</b>, then <b>View</b> an output file.</div>
+      </div>
+
+      <aside class="panel panel-right">
+        <div class="panel-head"><span>Output files</span></div>
+        <div id="files" class="panel-body"></div>
+      </aside>
+    </div>
+
+    <footer>
+      <span id="source" style="color: var(--muted); font-size: 12px">no file loaded</span>
+      <button id="downloadAll" class="btn btn-ghost" disabled>Download all (.zip)</button>
+    </footer>
+
+  </body>
+</html>
